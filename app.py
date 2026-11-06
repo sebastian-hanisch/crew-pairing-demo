@@ -47,6 +47,17 @@ sondern per Ressourcen-Kürzestem-Weg erzeugt) und zeigt vor allem eines: **was 
 ein gieriges Vorgehen verschenkt.
 """
 )
+
+# erklaerseite:einfach:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/crew-pairing-erklaert.json, nicht von Hand ändern)
+with st.expander("💬 In einfachen Worten"):
+    st.markdown(
+        """
+Jede Teilstrecke eines Zuges braucht eine Besatzung. Die darf nur begrenzt am Stück fahren, muss zwischen den Diensten ruhen und am Ende wieder an ihrer **Heimatbasis** ankommen. Eine **Paarung** ist die Folge von Diensten über mehrere Tage, die eine Besatzung von der Heimatbasis zurück zur Heimatbasis führt. Gesucht sind die billigsten Paarungen, bei denen jede Teilstrecke besetzt ist. Weil es viel zu viele mögliche Paarungen gibt, erzeugt die Demo sie schrittweise mit der **Spaltengenerierung**: Preise für die Teilstrecken zeigen, welche neue Paarung sich lohnt. Die Demo zeigt vor allem, was jede einzelne Regel kostet, wie weit der gefundene Plan von der Untergrenze entfernt ist und was ein gieriges Vorgehen verschenkt.
+
+[Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/crew-pairing-erklaert.html)
+        """
+    )
+# erklaerseite:einfach:end
 st.caption(
     "Zweiter Baustein der Reihe Bahn/Schienenverkehr nach dem [Taktfahrplan](https://sebastianhanisch-taktfahrplan-demo.streamlit.app/). Die Spaltengenerierung kennt man aus "
     "[column-generation-demo](https://sebastianhanisch-column-generation-demo.streamlit.app/) (Pricing = Rucksack) und [mcf-column-generation-demo](https://sebastianhanisch-mcf-column-generation-demo.streamlit.app/) "
@@ -247,6 +258,28 @@ Die Aussagen gelten für diese Netze; die Preise der Regeln sind Größenordnung
     )
 
 with st.expander("📐 Mathematische Formulierung"):
+    # erklaerseite:lesehilfe:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/crew-pairing-erklaert.json, nicht von Hand ändern)
+    st.markdown(
+        r"""
+**Lesehilfe.** Gegeben sind die Teilstrecken der Züge, zwei Heimatbasen und ein Regelwerk für Dienste und Paarungen. Gesucht ist eine Menge zulässiger Paarungen, die jede Teilstrecke überdeckt und möglichst wenig kostet.
+
+| Symbol | Bedeutung |
+|---|---|
+| $t$ | Teilstrecke eines Zuges (eine Fahrt zwischen zwei benachbarten Stationen) |
+| $p$, $P$ | eine Paarung bzw. die Menge aller zulässigen Paarungen |
+| $c_p$ | Kosten der Paarung $p$ in Minutenäquivalenten |
+| $a_{tp}$ | gleich $1$, wenn $p$ die Teilstrecke $t$ fährt, sonst $0$ |
+| $x_p$ | gleich $1$, wenn $p$ im Plan gewählt wird, sonst $0$ |
+| $\pi_t$ | Dualwert (Verrechnungspreis) der Teilstrecke $t$ |
+| $\bar c_p$ | reduzierte Kosten der Paarung $p$ |
+| $s$, $e$ | Beginn und Ende eines Dienstes |
+| $G$, $H$ | Garantie je Dienst bzw. Hotelpreis je Nacht auswärts |
+| $d$, $u$ | Lenkzeit bzw. ununterbrochene Lenkzeit eines Dienstes bis zur aktuellen Teilstrecke |
+
+[Schritt für Schritt erklärt, mit Herleitung und Literatur](https://sebastianhanisch.net/crew-pairing-erklaert.html#fachleute)
+        """
+    )
+    # erklaerseite:lesehilfe:end
     st.markdown(
         r"""
 **Master (Mengenüberdeckung).** Menge $P$ der zulässigen Paarungen mit Kosten $c_p$ und Überdeckung $a_{tp} \in \{0,1\}$ (Fahrt $t$ wird in $p$ gefahren):
