@@ -36,7 +36,7 @@ COST = "Kosten (ganzzahlig)"
 def test_default_run_has_no_exception_and_shows_the_main_metrics():
     at = _run()
     _ok(at)
-    for label in (COST, "LP-Schranke", "Paarungen / Übernachtungen", "Gierig über ganzzahlig"):
+    for label in (COST, "LP-Schranke", "Paarungen / Übernachtungen", "Greedy über ganzzahlig"):
         assert _has_metric(at, label), label
     assert at.session_state["trains_select"] == C.DEFAULT_TRAINS and at.session_state["seed_input"] == C.DEFAULT_SEED
     assert any("Standardregeln" in i.value for i in at.info)

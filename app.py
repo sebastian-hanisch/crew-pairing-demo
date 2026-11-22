@@ -3,7 +3,7 @@ Sebastian Hanisch - Operations Research und Machine Learning
 
 Zweiter Baustein der Reihe Bahn/Schienenverkehr nach dem Taktfahrplan (taktfahrplan-demo): Die Züge fahren, jetzt braucht jede Fahrt eine Besatzung.
 Aus Zugumläufen, Heimatbasen und einem Regelwerk (Lenk-, Ruhezeit, Dienstspanne, Hotel) entstehen Paarungen - Dienstfolgen über mehrere Tage, die an der
-Heimatbasis beginnen und enden. Verfahren: Spaltengenerierung mit Ressourcen-Kürzestem-Weg als Pricing, ganzzahlige Auswahl über die erzeugten Spalten, gierig.
+Heimatbasis beginnen und enden. Verfahren: Spaltengenerierung mit SPPRC (Kürzester-Weg-Problem mit Ressourcenbeschränkungen) als Pricing, ganzzahlige Auswahl über die erzeugten Spalten, Greedy.
 
 Lauffähig mit: streamlit run app.py
 """
@@ -43,8 +43,8 @@ st.markdown(
     """
 Die Züge fahren – jetzt braucht jede Fahrt eine **Besatzung**. Aus Zugumläufen, **Heimatbasen** und einem **Regelwerk** (Lenkzeit, Ruhezeit, Dienstspanne, Hotel) entstehen
 **Paarungen**: Dienstfolgen über mehrere Tage, die an der Heimatbasis beginnen und enden. Die Demo löst das mit **Spaltengenerierung** (die Paarungen werden nicht aufgezählt,
-sondern per Ressourcen-Kürzestem-Weg erzeugt) und zeigt vor allem eines: **was jede einzelne Regel kostet.** Weiter unten: wie nah die Lösung an der Schranke liegt und was
-ein gieriges Vorgehen verschenkt.
+sondern per Kürzester-Weg-Problem mit Ressourcenbeschränkungen (SPPRC) erzeugt) und zeigt vor allem eines: **was jede einzelne Regel kostet.** Weiter unten: wie nah die Lösung an der Schranke liegt und was
+ein Greedy-Vorgehen verschenkt.
 """
 )
 
@@ -94,7 +94,7 @@ with st.sidebar:
     st.select_slider("Dienste je Paarung (höchstens)", options=C.DUTIES_OPTIONS, key="duties_select",
                      help="Bei 1 Dienst muss die Besatzung am selben Tag wieder an der Heimatbasis sein (keine Übernachtung).")
     st.toggle("Mitfahren erlaubt", key="deadhead_toggle",
-              help="Eine Besatzung darf als Fahrgast mitfahren, um an den Ort ihres nächsten Einsatzes zu kommen (kostet Dienstzeit, zählt als Pause, überdeckt die Fahrt nicht).")
+              help="Mitfahren (Deadheading): Eine Besatzung darf als Fahrgast mitfahren, um an den Ort ihres nächsten Einsatzes zu kommen (kostet Dienstzeit, zählt als Pause, überdeckt die Fahrt nicht).")
     st.markdown("**Zufall**")
     st.number_input("Zufalls-Seed", min_value=bounds("seed_input")[0], max_value=bounds("seed_input")[1], step=1, key="seed_input",
                     help="Bestimmt die Zugumläufe. Der Seed zählt hoch, bis das Netz genug überdeckbare Fahrten hat.")
@@ -127,8 +127,8 @@ m2.metric("LP-Schranke", C.fmt_cost(case["lp"]), delta=f"ganzzahlig {gap_pct(cas
           help="Untergrenze aus der Spaltengenerierung (LP-Relaxation). Kein Besatzungsplan kann billiger sein.")
 m3.metric("Paarungen / Übernachtungen", f"{len(case['pairings'])} / {case['nights']}", delta=None if run["is_standard"] else f"{len(case['pairings']) - len(std['pairings']):+d} Paarungen gegen Standard",
           delta_color="off")
-m4.metric("Gierig über ganzzahlig", f"{100 * (case['greedy'] / case['ip'] - 1):.1f} %", delta=f"{C.fmt_cost(case['greedy'] - case['ip'])} mehr Kosten", delta_color="off",
-          help="Gierig: immer die Paarung mit den geringsten Kosten je neu überdeckter Fahrt, danach Überflüssiges streichen - über denselben Spalten wie die ganzzahlige Lösung.")
+m4.metric("Greedy über ganzzahlig", f"{100 * (case['greedy'] / case['ip'] - 1):.1f} %", delta=f"{C.fmt_cost(case['greedy'] - case['ip'])} mehr Kosten", delta_color="off",
+          help="Greedy: immer die Paarung mit den geringsten Kosten je neu überdeckter Fahrt, danach Überflüssiges streichen - über denselben Spalten wie die ganzzahlige Lösung.")
 
 noise_pct = R.size_summary(res, settings["trains"])["gap_ip"]       # Meldungsschwelle: Lücke der ganzzahligen Auswahl zur Schranke
 state, text = rule_message(run, vrow["pct"] if vrow and lever != "Standard" else None, vrow["se"] if vrow and lever != "Standard" else None, threshold=noise_pct)
@@ -176,16 +176,16 @@ st.markdown("---")
 st.subheader("🧮 Wie nah ist das am Optimum?")
 summaries = {t: R.size_summary(res, t) for t in C.SWEEP_TRAINS}
 st.markdown(
-    "Die Spaltengenerierung liefert eine **Schranke** (LP): kein Plan kann billiger sein. Die **ganzzahlige Auswahl** wählt aus den dabei erzeugten Spalten; **gierig** wählt aus denselben Spalten "
+    "Die Spaltengenerierung liefert eine **Schranke** (LP): kein Plan kann billiger sein. Die **ganzzahlige Auswahl** wählt aus den dabei erzeugten Spalten; **Greedy** wählt aus denselben Spalten "
     "die jeweils günstigste je neu überdeckter Fahrt. Gemessen über je 20 Netze:"
 )
 st.plotly_chart(build_gap_chart(summaries), width="stretch", key="gap_chart")
 st.dataframe(pd.DataFrame([{"Züge": t, "Teilstrecken Ø": round(s["trips"]), "ganzzahlig = LP": f"{s['ip_equals_lp']}/{s['n_nets']}", "ganzzahlig über LP Ø / max": f"{s['gap_ip']:.1f} % / {s['gap_ip_max']:.1f} %",
-                            "gierig über LP Ø ± SE": f"{s['gap_gr']:.1f} ± {s['gap_gr_se']:.1f} %", "Spalten Ø": round(s["columns"]), "Iterationen Ø": round(s["iterations"]),
+                            "Greedy über LP Ø ± SE": f"{s['gap_gr']:.1f} ± {s['gap_gr_se']:.1f} %", "Spalten Ø": round(s["columns"]), "Iterationen Ø": round(s["iterations"]),
                             "Rechenzeit Median (s)": round(s["t_cg"], 1), "davon Pricing": f"{s['pricing_share']:.0f} %"} for t, s in summaries.items()]), width="stretch", hide_index=True)
 st.caption(
     "**Ehrliche Grenze:** Ein vollständiges Branch-and-Price fehlt. Der Abstand der ganzzahligen Lösung zur Schranke besteht aus der Ganzzahligkeitslücke und daraus, dass nur die in der "
-    "Spaltengenerierung erzeugten Spalten zur Wahl stehen; das Optimum liegt irgendwo dazwischen. Die gierige Lösung verschenkt davon ein Mehrfaches."
+    "Spaltengenerierung erzeugten Spalten zur Wahl stehen; das Optimum liegt irgendwo dazwischen. Die Greedy-Lösung verschenkt davon ein Mehrfaches."
 )
 
 # ------------------------------------------------------------------ Methodenvergleich
@@ -203,7 +203,7 @@ with st.expander("🔧 Wie wir das erreichen – vollständiger Methodenvergleic
 
     with tabs[1]:
         st.markdown(
-            "Das **Pricing** sucht die Paarung mit den kleinsten *reduzierten Kosten* (Kosten minus Summe der Duale der gefahrenen Fahrten) als **Ressourcen-Kürzesten-Weg** über die Fahrten, nach Abfahrt "
+            "Das **Pricing** sucht die Paarung mit den kleinsten *reduzierten Kosten* (Kosten minus Summe der Duale der gefahrenen Fahrten) als **Kürzester-Weg-Problem mit Ressourcenbeschränkungen (SPPRC)** über die Fahrten, nach Abfahrt "
             "geordnet. Ein Label trägt Kosten, Beginn des Dienstes, Lenkzeit und ununterbrochene Lenkzeit; **Dominanz** streicht Labels, die nicht teurer, später begonnen und weniger verbraucht sind. Ein neuer "
             "Dienst setzt auf das beste Ende des vorigen Dienstes auf (Ruhezeit, Hotel). Je Heimatbasis ein Lauf."
         )
@@ -242,7 +242,7 @@ with st.expander("Wie funktioniert diese Demo?"):
 **Netz.** Eine Strecke mit {C.N_STATIONS} Stationen; jeder Zug pendelt zwischen zwei Stationen, {C.HOP} min je Teilstrecke, {C.DAYS} Tage. Jede Teilstrecke ist eine Fahrt, die eine Besatzung braucht.
 Im selben Zug sitzen bleiben braucht keine Umsteigezeit, an jeder Station kann gewechselt werden (15 min Mindestzeit zwischen verschiedenen Zügen). Alles ganzzahlig, mit dem Zufallsgenerator SplitMix64 erzeugt.
 
-**Paarung und Regeln.** Ein *Dienst* ist eine Kette von Fahrten (gefahren oder als Fahrgast mitgefahren). Er darf höchstens die gewählte Dienstspanne dauern, höchstens 8 Stunden Lenkzeit haben und höchstens die gewählte
+**Paarung und Regeln.** Ein *Dienst* ist eine Kette von Fahrten (gefahren oder als Fahrgast mitgefahren, Deadheading). Er darf höchstens die gewählte Dienstspanne dauern, höchstens 8 Stunden Lenkzeit haben und höchstens die gewählte
 Zeit ununterbrochen lenken (eine Lücke ab 30 min oder Mitfahren unterbricht). Eine *Paarung* verbindet bis zu drei Dienste durch Ruhezeiten (der nächste Dienst beginnt spätestens 30 Stunden nach dem Ende des vorigen), beginnt und endet an derselben Heimatbasis; wer die Ruhezeit auswärts
 verbringt, kostet eine Hotelnacht. Ein Dienst wird mit mindestens 300 (Garantie), sonst mit seiner Spanne bezahlt.
 
@@ -250,7 +250,7 @@ verbringt, kostet eine Hotelnacht. Ein Dienst wird mit mindestens 300 (Garantie)
 (zum Beispiel am Morgen des ersten Tages, wo noch keine Besatzung angereist sein kann), bleiben unüberdeckt und kosten eine Strafe von {C.PENALTY}.
 
 **Verfahren.** *Spaltengenerierung:* der Master wählt unter bekannten Paarungen, das Pricing erzeugt neue mit negativen reduzierten Kosten, bis keine mehr kommt; das Ergebnis ist die LP-Schranke.
-*Ganzzahlig:* Auswahl unter allen erzeugten Spalten. *Gierig:* wie oben beschrieben, danach Überflüssiges streichen.
+*Ganzzahlig:* Auswahl unter allen erzeugten Spalten. *Greedy:* wie oben beschrieben, danach Überflüssiges streichen.
 
 **Grenzen.** Synthetische Strecke, Kosten in Minutenäquivalenten, kein Fahrzeugumlauf (die Züge sind gegeben), keine Dienstplan-Gerechtigkeit (Rostering), keine Mindestruhe pro Woche, kein Branch-and-Price.
 Die Aussagen gelten für diese Netze; die Preise der Regeln sind Größenordnungen, keine Tarifwerte.
@@ -288,7 +288,7 @@ $\min \sum_p c_p x_p$ unter $\sum_p a_{tp} x_p \ge 1$ für alle Fahrten $t$, $x_
 **Spaltengenerierung.** Man löst das LP über eine Teilmenge $P' \subseteq P$ und erhält Duale $\pi_t \ge 0$. Eine Paarung $p$ hat die reduzierten Kosten $\bar c_p = c_p - \sum_t a_{tp}\pi_t$; gibt es eine mit $\bar c_p < 0$, wird sie zu $P'$ hinzugefügt,
 sonst ist das LP-Optimum über $P'$ das über $P$ (Schranke).
 
-**Pricing als Ressourcen-Kürzester-Weg.** Knoten sind Fahrten, Kanten Anschlüsse (gleicher Ort, Mindestzeit) und Ruhepausen zwischen Diensten. Ressourcen: Dienstbeginn $s$ (Kosten bei Dienstende $\max(300, e - s)$),
+**Pricing als Kürzester-Weg-Problem mit Ressourcenbeschränkungen (SPPRC).** Knoten sind Fahrten, Kanten Anschlüsse (gleicher Ort, Mindestzeit) und Ruhepausen zwischen Diensten. Ressourcen: Dienstbeginn $s$ (Kosten bei Dienstende $\max(300, e - s)$),
 Lenkzeit $d \le d_{\max}$, ununterbrochene Lenkzeit $u \le u_{\max}$, Spanne $e - s \le \sigma_{\max}$. Ein Label $(\bar c, s, d, u)$ dominiert $(\bar c', s', d', u')$, wenn $\bar c \le \bar c'$, $s \ge s'$, $d \le d'$, $u \le u'$.
 
 **Kosten einer Paarung.** $c_p = \sum_{\text{Dienste}} \max(G, e - s) + H \cdot (\text{Nächte auswärts})$ mit Garantie $G = 300$ und Hotelpreis $H$.

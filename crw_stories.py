@@ -12,8 +12,8 @@ import crw_results as R
 CRITERIA = {
     "Standard": [
         ("all_covered", "alle Fahrten sind überdeckt", lambda f: f["uncovered"] == 0),
-        ("greedy_worse", "gierig liegt über der ganzzahligen Lösung", lambda f: f["greedy"] > f["ip"] + 1e-6),
-        ("sweep_greedy_gap", "Messreihe: gierig im Mittel mindestens 10 % über der LP-Schranke", lambda f: f["sweep_gap_gr"] >= 10.0),
+        ("greedy_worse", "Greedy liegt über der ganzzahligen Lösung", lambda f: f["greedy"] > f["ip"] + 1e-6),
+        ("sweep_greedy_gap", "Messreihe: Greedy im Mittel mindestens 10 % über der LP-Schranke", lambda f: f["sweep_gap_gr"] >= 10.0),
         ("has_nights", "mindestens eine Übernachtung im Standard (sonst gäbe es keine Hotelkosten)", lambda f: f["nights"] >= 1),
     ],
     "Teures Hotel": [

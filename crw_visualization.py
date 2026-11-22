@@ -125,7 +125,7 @@ def build_gap_chart(summaries: dict) -> go.Figure:
     fig = go.Figure()
     fig.add_trace(go.Bar(x=xs, y=[s["gap_ip"] for s in summaries.values()], name="ganzzahlig über den erzeugten Spalten", marker_color="#2e7d4f",
                          text=[f"{s['gap_ip']:.1f} %" for s in summaries.values()], textposition="outside"))
-    fig.add_trace(go.Bar(x=xs, y=[s["gap_gr"] for s in summaries.values()], name="gierig", marker_color="#c77700",
+    fig.add_trace(go.Bar(x=xs, y=[s["gap_gr"] for s in summaries.values()], name="Greedy", marker_color="#c77700",
                          error_y=dict(type="data", array=[s["gap_gr_se"] for s in summaries.values()], visible=True),
                          text=[f"{s['gap_gr']:.1f} %" for s in summaries.values()], textposition="outside"))
     fig.update_yaxes(title_text="Abstand zur LP-Schranke (%)", rangemode="tozero")
