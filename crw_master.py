@@ -80,7 +80,7 @@ def column_generation(trips, r, bases, max_iter=300, limit=30, penalty=None):
 def solve_master_ip(columns, costs, n, time_limit=30.0):
     A = cover_matrix(columns, n)
     res = milp(np.array(costs, dtype=float), constraints=LinearConstraint(A, lb=np.ones(n), ub=np.inf), integrality=np.ones(len(columns)),
-               bounds=Bounds(0, 1), options={"time_limit": time_limit})
+               bounds=Bounds(0, 1), options={"mip_rel_gap": 0.0, "time_limit": time_limit})
     if res.x is None:
         return None, [], res.status
     return float(res.fun), [i for i, v in enumerate(res.x) if v > 0.5], res.status      # status 0 = optimal
